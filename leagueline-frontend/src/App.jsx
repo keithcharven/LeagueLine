@@ -14,6 +14,7 @@ import ManagerDashboard from './pages/manager/ManagerDashboard.jsx';
 import RosterPage from './pages/manager/RosterPage.jsx';
 import ProofPage from './pages/manager/ProofPage.jsx';
 import OrganizerDashboard from './pages/organizer/OrganizerDashboard.jsx';
+import LeaguesPage from './pages/organizer/LeaguesPage.jsx';
 import VerificationPage from './pages/organizer/VerificationPage.jsx';
 import FanDashboard from './pages/fan/FanDashboard.jsx';
 import ComingSoon from './pages/ComingSoon.jsx';
@@ -50,7 +51,7 @@ export default function App() {
       <Route element={<ProtectedRoute roles={['ORGANIZER']} />}>
         <Route path="organizer" element={<DashboardLayout />}>
           <Route index element={<OrganizerDashboard />} />
-          <Route path="leagues" element={<ComingSoon title="Leagues & Seasons" note="Create leagues, pick a game, set the season format, and open or close registration." />} />
+          <Route path="leagues" element={<LeaguesPage />} />
           <Route path="registrations" element={<ComingSoon title="Registrations" note="Review pending team applications and approve or reject them." />} />
           <Route path="schedule" element={<ComingSoon title="Match Scheduler" note="Create series between approved teams and dispatch notifications." />} />
           <Route path="verification" element={<VerificationPage />} />

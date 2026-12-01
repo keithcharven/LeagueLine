@@ -10,16 +10,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.leagueline.repository.LeagueRepository;
+import com.leagueline.service.LeagueService;
 
 @RestController
 @RequestMapping("/api")
 public class PublicLeagueController {
 
-    private final LeagueRepository leagueRepository;
+    private final LeagueService leagueService;
 
-    public PublicLeagueController(LeagueRepository leagueRepository) {
-        this.leagueRepository = leagueRepository;
+    public PublicLeagueController(LeagueService leagueService) {
+        this.leagueService = leagueService;
     }
 
     @GetMapping("/health")
@@ -29,10 +29,12 @@ public class PublicLeagueController {
 
     @GetMapping("/leagues")
     public ResponseEntity<?> getLeagues(@RequestParam(required = false) String game) {
-        if (game != null && !game.isBlank() && !game.equalsIgnoreCase("All")) {
-            return ResponseEntity.ok(leagueRepository.findByGameIgnoreCase(game));
-        }
-        return ResponseEntity.ok(leagueRepository.findAll());
+        return ResponseEntity.ok(leagueService.getAllLeagues(game));
+    }
+
+    @GetMapping("/leagues/{id}")
+    public ResponseEntity<?> getLeague(@PathVariable Long id) {
+        return ResponseEntity.ok(leagueService.getLeagueById(id));
     }
 
     @GetMapping("/leagues/{id}/standings")

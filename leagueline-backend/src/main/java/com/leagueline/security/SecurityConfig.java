@@ -84,7 +84,7 @@ public class SecurityConfig {
                                 "/api/auth/reset-password/validate",
                                 "/error"
                         ).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/health", "/api/leagues/**", "/api/teams/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/health", "/api/leagues/**", "/api/teams/**", "/api/uploads/**").permitAll()
                         .requestMatchers("/api/organizer/**").hasRole("ORGANIZER")
                         .requestMatchers("/api/manager/**").hasRole("TEAM_MANAGER")
                         .requestMatchers("/api/fan/**").hasRole("FAN")
