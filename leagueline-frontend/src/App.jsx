@@ -18,6 +18,8 @@ import LeaguesPage from './pages/organizer/LeaguesPage.jsx';
 import VerificationPage from './pages/organizer/VerificationPage.jsx';
 import FanDashboard from './pages/fan/FanDashboard.jsx';
 import ComingSoon from './pages/ComingSoon.jsx';
+import RegistrationsPage from './pages/organizer/RegistrationsPage.jsx';
+
 
 export default function App() {
   return (
@@ -52,7 +54,7 @@ export default function App() {
         <Route path="organizer" element={<DashboardLayout />}>
           <Route index element={<OrganizerDashboard />} />
           <Route path="leagues" element={<LeaguesPage />} />
-          <Route path="registrations" element={<ComingSoon title="Registrations" note="Review pending team applications and approve or reject them." />} />
+          <Route path="registrations" element={<RegistrationsPage />} />
           <Route path="schedule" element={<ComingSoon title="Match Scheduler" note="Create series between approved teams and dispatch notifications." />} />
           <Route path="verification" element={<VerificationPage />} />
         </Route>
