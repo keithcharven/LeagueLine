@@ -1,6 +1,5 @@
 package com.leagueline.controller;
 
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
@@ -12,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.leagueline.service.LeagueService;
 import com.leagueline.service.MatchService;
+import com.leagueline.service.ResultService;
 
 @RestController
 @RequestMapping("/api")
@@ -19,10 +19,15 @@ public class PublicLeagueController {
 
     private final LeagueService leagueService;
     private final MatchService matchService;
+    private final ResultService resultService;
 
-    public PublicLeagueController(LeagueService leagueService, MatchService matchService) {
+    public PublicLeagueController(
+            LeagueService leagueService,
+            MatchService matchService,
+            ResultService resultService) {
         this.leagueService = leagueService;
         this.matchService = matchService;
+        this.resultService = resultService;
     }
 
     @GetMapping("/health")
@@ -42,7 +47,7 @@ public class PublicLeagueController {
 
     @GetMapping("/leagues/{id}/standings")
     public ResponseEntity<?> getStandings(@PathVariable Long id) {
-        return ResponseEntity.ok(List.of());
+        return ResponseEntity.ok(resultService.getLeagueStandings(id));
     }
 
     @GetMapping("/leagues/{id}/matches")
@@ -52,6 +57,6 @@ public class PublicLeagueController {
 
     @GetMapping("/leagues/{id}/leaderboard")
     public ResponseEntity<?> getLeaderboard(@PathVariable Long id) {
-        return ResponseEntity.ok(List.of());
+        return ResponseEntity.ok(resultService.getLeagueLeaderboard(id));
     }
 }
