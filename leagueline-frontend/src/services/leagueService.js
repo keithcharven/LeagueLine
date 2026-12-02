@@ -40,7 +40,9 @@ export const submitProof = ({ matchId, gameNo, screenshot, stats }) => {
   fd.append('gameNo', gameNo);
   fd.append('screenshot', screenshot);
   fd.append('stats', JSON.stringify(stats));
-  return api.post(`/manager/matches/${matchId}/proof`, fd).then((r) => r.data);
+  return api
+    .post(`/manager/matches/${matchId}/proof`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+    .then((r) => r.data);
 };
 
 export const getOrganizerLeagues = (game) =>
@@ -67,6 +69,23 @@ export const getOrganizerRegistrations = (status) =>
 
 export const reviewRegistration = (id, payload) =>
   api.patch(`/organizer/registrations/${id}/review`, payload).then((r) => r.data);
+
+export const getOrganizerMatches = (leagueId) =>
+  api
+    .get('/organizer/matches', { params: { leagueId: leagueId || undefined } })
+    .then((r) => r.data);
+
+export const getApprovedTeamsForLeague = (leagueId) =>
+  api.get('/organizer/matches/approved-teams', { params: { leagueId } }).then((r) => r.data);
+
+export const scheduleMatch = (payload) =>
+  api.post('/organizer/matches', payload).then((r) => r.data);
+
+export const rescheduleMatch = (id, payload) =>
+  api.patch(`/organizer/matches/${id}/reschedule`, payload).then((r) => r.data);
+
+export const deleteMatch = (id) =>
+  api.delete(`/organizer/matches/${id}`).then((r) => r.data);
 
 export const uploadImage = (file) => {
   const fd = new FormData();

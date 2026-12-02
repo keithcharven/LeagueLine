@@ -11,15 +11,18 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.leagueline.service.LeagueService;
+import com.leagueline.service.MatchService;
 
 @RestController
 @RequestMapping("/api")
 public class PublicLeagueController {
 
     private final LeagueService leagueService;
+    private final MatchService matchService;
 
-    public PublicLeagueController(LeagueService leagueService) {
+    public PublicLeagueController(LeagueService leagueService, MatchService matchService) {
         this.leagueService = leagueService;
+        this.matchService = matchService;
     }
 
     @GetMapping("/health")
@@ -44,7 +47,7 @@ public class PublicLeagueController {
 
     @GetMapping("/leagues/{id}/matches")
     public ResponseEntity<?> getMatches(@PathVariable Long id) {
-        return ResponseEntity.ok(List.of());
+        return ResponseEntity.ok(matchService.getLeagueMatches(id));
     }
 
     @GetMapping("/leagues/{id}/leaderboard")

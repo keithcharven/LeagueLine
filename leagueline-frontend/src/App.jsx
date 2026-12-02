@@ -19,6 +19,8 @@ import VerificationPage from './pages/organizer/VerificationPage.jsx';
 import FanDashboard from './pages/fan/FanDashboard.jsx';
 import ComingSoon from './pages/ComingSoon.jsx';
 import RegistrationsPage from './pages/organizer/RegistrationsPage.jsx';
+import MatchesPage from './pages/manager/MatchesPage.jsx';
+import SchedulePage from './pages/organizer/SchedulePage.jsx';
 
 
 export default function App() {
@@ -43,6 +45,7 @@ export default function App() {
 
       <Route element={<ProtectedRoute roles={['TEAM_MANAGER']} />}>
         <Route path="manager" element={<DashboardLayout />}>
+          <Route path="matches" element={<MatchesPage />} />
           <Route index element={<ManagerDashboard />} />
           <Route path="roster" element={<RosterPage />} />
           <Route path="matches" element={<ComingSoon title="Match Center" note="Upcoming matches and opponent details will appear here in the next increment." />} />
@@ -52,6 +55,7 @@ export default function App() {
 
       <Route element={<ProtectedRoute roles={['ORGANIZER']} />}>
         <Route path="organizer" element={<DashboardLayout />}>
+          <Route path="schedule" element={<SchedulePage />} />
           <Route index element={<OrganizerDashboard />} />
           <Route path="leagues" element={<LeaguesPage />} />
           <Route path="registrations" element={<RegistrationsPage />} />
