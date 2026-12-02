@@ -1,6 +1,7 @@
 package com.leagueline.model;
 
 import java.time.Instant;
+import java.time.LocalDate;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -33,6 +34,21 @@ public class League {
     @Column(nullable = false, length = 100)
     private String season;
 
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
+    @Column(name = "default_series_format", length = 10)
+    private String defaultSeriesFormat = "BO3";
+
+    @Column(name = "start_date")
+    private LocalDate startDate;
+
+    @Column(name = "end_date")
+    private LocalDate endDate;
+
+    @Column(name = "banner_url", length = 500)
+    private String bannerUrl;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private LeagueStatus status = LeagueStatus.REGISTRATION_OPEN;
@@ -47,6 +63,9 @@ public class League {
     protected void onCreate() {
         if (this.createdAt == null) {
             this.createdAt = Instant.now();
+        }
+        if (this.defaultSeriesFormat == null || this.defaultSeriesFormat.isBlank()) {
+            this.defaultSeriesFormat = "BO3";
         }
     }
 
@@ -74,6 +93,21 @@ public class League {
 
     public String getSeason() { return season; }
     public void setSeason(String season) { this.season = season; }
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+
+    public String getDefaultSeriesFormat() { return defaultSeriesFormat; }
+    public void setDefaultSeriesFormat(String defaultSeriesFormat) { this.defaultSeriesFormat = defaultSeriesFormat; }
+
+    public LocalDate getStartDate() { return startDate; }
+    public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
+
+    public LocalDate getEndDate() { return endDate; }
+    public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
+
+    public String getBannerUrl() { return bannerUrl; }
+    public void setBannerUrl(String bannerUrl) { this.bannerUrl = bannerUrl; }
 
     public LeagueStatus getStatus() { return status; }
     public void setStatus(LeagueStatus status) { this.status = status; }

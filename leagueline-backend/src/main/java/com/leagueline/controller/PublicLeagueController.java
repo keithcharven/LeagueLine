@@ -1,6 +1,5 @@
 package com.leagueline.controller;
 
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
@@ -10,16 +9,25 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.leagueline.repository.LeagueRepository;
+import com.leagueline.service.LeagueService;
+import com.leagueline.service.MatchService;
+import com.leagueline.service.ResultService;
 
 @RestController
 @RequestMapping("/api")
 public class PublicLeagueController {
 
-    private final LeagueRepository leagueRepository;
+    private final LeagueService leagueService;
+    private final MatchService matchService;
+    private final ResultService resultService;
 
-    public PublicLeagueController(LeagueRepository leagueRepository) {
-        this.leagueRepository = leagueRepository;
+    public PublicLeagueController(
+            LeagueService leagueService,
+            MatchService matchService,
+            ResultService resultService) {
+        this.leagueService = leagueService;
+        this.matchService = matchService;
+        this.resultService = resultService;
     }
 
     @GetMapping("/health")
@@ -29,24 +37,26 @@ public class PublicLeagueController {
 
     @GetMapping("/leagues")
     public ResponseEntity<?> getLeagues(@RequestParam(required = false) String game) {
-        if (game != null && !game.isBlank() && !game.equalsIgnoreCase("All")) {
-            return ResponseEntity.ok(leagueRepository.findByGameIgnoreCase(game));
-        }
-        return ResponseEntity.ok(leagueRepository.findAll());
+        return ResponseEntity.ok(leagueService.getAllLeagues(game));
+    }
+
+    @GetMapping("/leagues/{id}")
+    public ResponseEntity<?> getLeague(@PathVariable Long id) {
+        return ResponseEntity.ok(leagueService.getLeagueById(id));
     }
 
     @GetMapping("/leagues/{id}/standings")
     public ResponseEntity<?> getStandings(@PathVariable Long id) {
-        return ResponseEntity.ok(List.of());
+        return ResponseEntity.ok(resultService.getLeagueStandings(id));
     }
 
     @GetMapping("/leagues/{id}/matches")
     public ResponseEntity<?> getMatches(@PathVariable Long id) {
-        return ResponseEntity.ok(List.of());
+        return ResponseEntity.ok(matchService.getLeagueMatches(id));
     }
 
     @GetMapping("/leagues/{id}/leaderboard")
     public ResponseEntity<?> getLeaderboard(@PathVariable Long id) {
-        return ResponseEntity.ok(List.of());
+        return ResponseEntity.ok(resultService.getLeagueLeaderboard(id));
     }
 }
