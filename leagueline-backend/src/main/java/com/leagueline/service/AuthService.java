@@ -4,12 +4,10 @@ import java.time.Instant;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestClient;
 
 import com.leagueline.dto.AuthResponse;
 import com.leagueline.dto.GoogleAuthRequest;
@@ -31,21 +29,22 @@ public class AuthService {
     private final RevokedTokenRepository revokedTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final GoogleOAuthClient googleOAuthClient;
     private final String googleClientId;
-    private final RestClient restClient;
 
     public AuthService(
             UserRepository userRepository,
             RevokedTokenRepository revokedTokenRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
+            GoogleOAuthClient googleOAuthClient,
             @Value("${app.google.client-id:}") String googleClientId) {
         this.userRepository = userRepository;
         this.revokedTokenRepository = revokedTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.googleOAuthClient = googleOAuthClient;
         this.googleClientId = googleClientId;
-        this.restClient = RestClient.create();
     }
 
     @Transactional
@@ -84,19 +83,7 @@ public class AuthService {
 
     @Transactional
     public AuthResponse loginWithGoogle(GoogleAuthRequest request) {
-        Map<String, Object> tokenInfo;
-        try {
-            tokenInfo = restClient.get()
-                    .uri("https://oauth2.googleapis.com/tokeninfo?id_token={token}", request.getIdToken())
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
-        } catch (Exception e) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid or expired Google ID token.");
-        }
-
-        if (tokenInfo == null || tokenInfo.get("email") == null || tokenInfo.get("sub") == null) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Unable to verify Google account.");
-        }
+        Map<String, Object> tokenInfo = googleOAuthClient.verifyIdToken(request.getIdToken());
 
         if (googleClientId != null && !googleClientId.isBlank()) {
             String audience = String.valueOf(tokenInfo.get("aud"));

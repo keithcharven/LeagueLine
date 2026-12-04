@@ -14,11 +14,8 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,27 +40,24 @@ public class ProfileAndPasswordService {
     private final UserRepository userRepository;
     private final PasswordResetTokenRepository resetTokenRepository;
     private final PasswordEncoder passwordEncoder;
-    private final ObjectProvider<JavaMailSender> mailSenderProvider;
+    private final NotificationMailService mailService;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Value("${app.frontend.url:http://localhost:5173}")
     private String frontendUrl;
 
-    @Value("${app.reset.expose-dev-link:true}")
+    @Value("${app.reset.expose-dev-link:false}")
     private boolean exposeDevLink;
-
-    @Value("${spring.mail.username:}")
-    private String mailFrom;
 
     public ProfileAndPasswordService(
             UserRepository userRepository,
             PasswordResetTokenRepository resetTokenRepository,
             PasswordEncoder passwordEncoder,
-            ObjectProvider<JavaMailSender> mailSenderProvider) {
+            NotificationMailService mailService) {
         this.userRepository = userRepository;
         this.resetTokenRepository = resetTokenRepository;
         this.passwordEncoder = passwordEncoder;
-        this.mailSenderProvider = mailSenderProvider;
+        this.mailService = mailService;
     }
 
     @Transactional(readOnly = true)
@@ -89,6 +83,11 @@ public class ProfileAndPasswordService {
     @Transactional
     public void changePassword(String authenticatedEmail, ChangePasswordRequest request) {
         User user = findUserByEmail(authenticatedEmail);
+
+        if (user.getPasswordHash() == null || user.getPasswordHash().isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "This account uses Google Sign-In and has no local password. Use Forgot Password to set one.");
+        }
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Current password is incorrect.");
@@ -132,9 +131,22 @@ public class ProfileAndPasswordService {
         resetTokenRepository.save(resetToken);
 
         String resetUrl = frontendUrl + "/reset-password?token=" + rawToken;
-        log.info("Password reset requested for {}. Reset URL: {}", user.getEmail(), resetUrl);
+        log.info("Password reset token generated for {}", user.getEmail());
 
-        sendResetEmail(user.getEmail(), user.getFullName(), resetUrl);
+        if (!mailService.isConfigured()) {
+            log.warn("SMTP not configured; password reset email could not be dispatched for {}", user.getEmail());
+            response.put("emailNotice", "Email delivery is currently unavailable on this server. Contact an administrator if you do not receive a link.");
+        } else {
+            mailService.sendEmail(
+                    user.getEmail(),
+                    "LeagueLine - Password Reset Request",
+                    "Hi " + user.getFullName() + ",\n\n"
+                    + "We received a request to reset your LeagueLine password.\n"
+                    + "Click the link below to set a new password (this link expires in 15 minutes and can only be used once):\n\n"
+                    + resetUrl + "\n\n"
+                    + "If you didn't request this, you can safely ignore this email.\n"
+            );
+        }
 
         if (exposeDevLink) {
             response.put("resetUrl", resetUrl);
@@ -142,33 +154,6 @@ public class ProfileAndPasswordService {
         }
 
         return response;
-    }
-
-    private void sendResetEmail(String toEmail, String fullName, String resetUrl) {
-        JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
-        if (mailSender == null || mailFrom == null || mailFrom.isBlank()) {
-            log.warn("MAIL_USERNAME not configured; skipping SMTP email to {}.", toEmail);
-            return;
-        }
-
-        try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(mailFrom);
-            message.setTo(toEmail);
-            message.setSubject("LeagueLine — Password Reset Request");
-            message.setText(
-                    "Hi " + fullName + ",\n\n"
-                    + "We received a request to reset your LeagueLine password.\n"
-                    + "Click the link below to set a new password (this link expires in 15 minutes and can only be used once):\n\n"
-                    + resetUrl + "\n\n"
-                    + "If you didn't request this, you can safely ignore this email.\n"
-            );
-            mailSender.send(message);
-            log.info("Password reset email sent to {}", toEmail);
-        } catch (Exception ex) {
-            log.error("Failed to send password reset email to {}: {}", toEmail, ex.getMessage());
-            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to send reset email right now. Please try again.");
-        }
     }
 
     @Transactional(readOnly = true)
@@ -189,7 +174,8 @@ public class ProfileAndPasswordService {
         PasswordResetToken token = verifyUsableToken(request.token());
         User user = token.getUser();
 
-        if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
+        if (user.getPasswordHash() != null
+                && passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "New password must be different from your current password.");
         }
 
