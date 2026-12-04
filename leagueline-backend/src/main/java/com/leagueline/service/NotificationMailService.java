@@ -4,8 +4,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -22,10 +24,18 @@ public class NotificationMailService {
         this.mailSenderProvider = mailSenderProvider;
     }
 
+    public boolean isConfigured() {
+        return mailSenderProvider.getIfAvailable() != null
+                && mailFrom != null
+                && !mailFrom.isBlank();
+    }
+
+    @Async
     public void sendEmail(String toEmail, String subject, String body) {
         JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
         if (mailSender == null || mailFrom == null || mailFrom.isBlank()) {
-            log.info("SMTP not configured; logged email to {} | Subject: {}", toEmail, subject);
+            log.warn("SMTP credentials not configured (MAIL_USERNAME/MAIL_PASSWORD); skipped email to {} | Subject: {}",
+                    toEmail, subject);
             return;
         }
 
@@ -37,8 +47,12 @@ public class NotificationMailService {
             message.setText(body);
             mailSender.send(message);
             log.info("Email notification sent to {} | Subject: {}", toEmail, subject);
+        } catch (MailException ex) {
+            log.error("External SMTP failure sending email to {} | Subject: {} | Error: {}",
+                    toEmail, subject, ex.getMessage());
         } catch (Exception ex) {
-            log.warn("Failed to send email notification to {}: {}", toEmail, ex.getMessage());
+            log.error("Unexpected error while sending email to {} | Error: {}",
+                    toEmail, ex.getMessage());
         }
     }
 }
