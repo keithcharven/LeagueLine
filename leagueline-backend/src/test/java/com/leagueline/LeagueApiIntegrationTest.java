@@ -1,17 +1,10 @@
 package com.leagueline;
 
-import static org.hamcrest.Matchers.hasSize;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import java.util.Map;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +14,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -215,6 +214,54 @@ class LeagueApiIntegrationTest {
         String body = result.getResponse().getContentAsString();
         assertFalse(body.contains("trace"));
         assertFalse(body.contains("ApiException"));
+    }
+
+    @Test
+    void differentOrganizer_cannotUpdateOrDeleteAnotherOrganizersLeague_returns403() throws Exception {
+        String organizerAToken = registerAndGetToken("ORGANIZER");
+        String organizerBToken = registerAndGetToken("ORGANIZER");
+
+        Map<String, Object> createBody = Map.of(
+                "name", "Organizer A Exclusive Cup",
+                "game", "Valorant",
+                "season", "Season 1",
+                "defaultSeriesFormat", "BO3",
+                "startDate", "2026-12-15",
+                "endDate", "2026-12-25"
+        );
+
+        MvcResult createResult = mockMvc.perform(post("/api/organizer/leagues")
+                        .header("Authorization", "Bearer " + organizerAToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(createBody)))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        long leagueId = objectMapper.readTree(createResult.getResponse().getContentAsString())
+                .get("id").asLong();
+
+        Map<String, Object> tamperBody = Map.of(
+                "name", "Hijacked League Name",
+                "game", "Valorant",
+                "season", "Season 1",
+                "defaultSeriesFormat", "BO3",
+                "startDate", "2026-12-15",
+                "endDate", "2026-12-25"
+        );
+
+        mockMvc.perform(put("/api/organizer/leagues/" + leagueId)
+                        .header("Authorization", "Bearer " + organizerBToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(tamperBody)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.message").value("You can only modify leagues that you created."));
+
+        mockMvc.perform(delete("/api/organizer/leagues/" + leagueId)
+                        .header("Authorization", "Bearer " + organizerBToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.message").value("You can only modify leagues that you created."));
     }
 
     private String registerAndGetToken(String role) throws Exception {
