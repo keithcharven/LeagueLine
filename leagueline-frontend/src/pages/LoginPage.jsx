@@ -20,6 +20,11 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [sessionExpired] = useState(() => {
+    const expired = sessionStorage.getItem('leagueline_session_expired') === '1';
+    if (expired) sessionStorage.removeItem('leagueline_session_expired');
+    return expired;
+  });
 
   if (user) {
     return <Navigate to={getDashboardPath(user.role)} replace />;
@@ -72,6 +77,12 @@ export default function LoginPage() {
             Access your role-based dashboard to manage leagues, rosters, or follow tournaments.
           </p>
         </div>
+
+        {sessionExpired && (
+          <div className="mb-4 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200" role="alert">
+            Your session has expired. Please sign in again to continue.
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div>
