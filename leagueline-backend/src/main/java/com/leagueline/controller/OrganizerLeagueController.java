@@ -35,7 +35,13 @@ public class OrganizerLeagueController {
     }
 
     @GetMapping
-    public ResponseEntity<?> listLeagues(@RequestParam(required = false) String game) {
+    public ResponseEntity<?> listLeagues(
+            @RequestParam(required = false) String game,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(defaultValue = "10") int size) {
+        if (page != null) {
+            return ResponseEntity.ok(leagueService.getLeaguesPage(game, page, size));
+        }
         return ResponseEntity.ok(leagueService.getAllLeagues(game));
     }
 

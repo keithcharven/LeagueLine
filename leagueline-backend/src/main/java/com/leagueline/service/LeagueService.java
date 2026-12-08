@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.leagueline.dto.LeagueRequest;
+import com.leagueline.dto.LeagueResponse;
+import com.leagueline.dto.PageResponse;
 import com.leagueline.exception.ApiException;
 import com.leagueline.model.League;
 import com.leagueline.model.LeagueStatus;
@@ -35,21 +37,25 @@ public class LeagueService {
     }
 
     @Transactional(readOnly = true)
-    public List<League> getAllLeagues(String game) {
-        if (game != null && !game.isBlank() && !game.equalsIgnoreCase("All")) {
-            return leagueRepository.findByGameIgnoreCaseOrderByCreatedAtDesc(game.trim());
-        }
-        return leagueRepository.findAllByOrderByCreatedAtDesc();
+    public List<LeagueResponse> getAllLeagues(String game) {
+        List<League> leagues = (game != null && !game.isBlank() && !game.equalsIgnoreCase("All"))
+                ? leagueRepository.findByGameIgnoreCaseOrderByCreatedAtDesc(game.trim())
+                : leagueRepository.findAllByOrderByCreatedAtDesc();
+        return leagues.stream().map(LeagueResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
-    public League getLeagueById(Long id) {
-        return leagueRepository.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "League not found."));
+    public PageResponse<LeagueResponse> getLeaguesPage(String game, int page, int size) {
+        return PageResponse.of(getAllLeagues(game), page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public LeagueResponse getLeagueById(Long id) {
+        return LeagueResponse.from(findLeagueEntity(id));
     }
 
     @Transactional
-    public League createLeague(String organizerEmail, LeagueRequest request) {
+    public LeagueResponse createLeague(String organizerEmail, LeagueRequest request) {
         User organizer = findOrganizer(organizerEmail);
         validateRequest(request);
 
@@ -59,41 +65,46 @@ public class LeagueService {
         league.setStatus(LeagueStatus.REGISTRATION_OPEN);
         league.setTeams(0);
 
-        return leagueRepository.save(league);
+        return LeagueResponse.from(leagueRepository.save(league));
     }
 
     @Transactional
-    public League updateLeague(String organizerEmail, Long leagueId, LeagueRequest request) {
+    public LeagueResponse updateLeague(String organizerEmail, Long leagueId, LeagueRequest request) {
         User organizer = findOrganizer(organizerEmail);
-        League league = getLeagueById(leagueId);
+        League league = findLeagueEntity(leagueId);
         verifyOwnership(league, organizer);
         validateRequest(request);
 
         applyFields(league, request);
-        return leagueRepository.save(league);
+        return LeagueResponse.from(leagueRepository.save(league));
     }
 
     @Transactional
-    public League updateLeagueStatus(String organizerEmail, Long leagueId, LeagueStatus status) {
+    public LeagueResponse updateLeagueStatus(String organizerEmail, Long leagueId, LeagueStatus status) {
         User organizer = findOrganizer(organizerEmail);
-        League league = getLeagueById(leagueId);
+        League league = findLeagueEntity(leagueId);
         verifyOwnership(league, organizer);
 
         league.setStatus(status);
-        return leagueRepository.save(league);
+        return LeagueResponse.from(leagueRepository.save(league));
     }
 
     @Transactional
     public void deleteLeague(String organizerEmail, Long leagueId) {
         User organizer = findOrganizer(organizerEmail);
-        League league = getLeagueById(leagueId);
+        League league = findLeagueEntity(leagueId);
         verifyOwnership(league, organizer);
 
         if (league.getTeams() > 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Cannot delete a league that already has approved teams.");
+            throw new ApiException(HttpStatus.CONFLICT, "Cannot delete a league that already has approved teams.");
         }
 
         leagueRepository.delete(league);
+    }
+
+    private League findLeagueEntity(Long id) {
+        return leagueRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "League not found."));
     }
 
     private void applyFields(League league, LeagueRequest request) {
